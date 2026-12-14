@@ -1,127 +1,103 @@
-const isTouch = window.matchMedia("(hover: none)").matches;
+const projects = [...document.querySelectorAll("[data-id]")];
+const stage = document.querySelector(".stage");
+const preview = document.querySelector("#preview");
+const dialog = document.querySelector("dialog");
+const bench = document.querySelector("#bench");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const initial = projects.find(button => button.getAttribute("aria-pressed") === "true");
+let current = initial;
+let pinned = null;
 
-let activePreview = null; // { el, trigger, type }
-
-// Helpers
-function showPreview(el, type) {
-  if (!el) return;
-
-  el.style.opacity = "1";
-
-  if (type === "video") {
-    el.load();
-    el.play();
+function updatePlayback() {
+  if (current.dataset.id === "bench" && !reducedMotion.matches && !document.hidden) {
+    bench.play().catch(() => {}); // Keep the poster if playback is blocked.
+  } else {
+    bench.pause();
   }
 }
 
-function hidePreview(el, type) {
-  if (!el) return;
-
-  el.style.opacity = "0";
-
-  if (type === "video") {
-    el.pause();
-    el.currentTime = 0;
-  }
-}
-
-// VIDEO PREVIEW LINKS
-document.querySelectorAll(".video").forEach((link) => {
-  const videoId = link.dataset.preview;
-  const video = document.getElementById(videoId);
-  if (!video) return;
-
-  if (isTouch) {
-    // Mobile: tap to toggle
-    link.addEventListener("click", (e) => {
-      e.preventDefault();
-
-      const isThisActive = activePreview && activePreview.el === video;
-
-      // Close currently active preview if it's not this one
-      if (activePreview && !isThisActive) {
-        hidePreview(activePreview.el, activePreview.type);
-        activePreview = null;
-      }
-
-      if (isThisActive) {
-        hidePreview(video, "video");
-        activePreview = null;
-      } else {
-        showPreview(video, "video");
-        activePreview = { el: video, trigger: link, type: "video" };
-      }
-    });
-  } else {
-    // Desktop: hover
-    link.addEventListener("mouseenter", () => {
-      showPreview(video, "video");
-    });
-
-    link.addEventListener("mouseleave", () => {
-      hidePreview(video, "video");
-    });
-  }
-});
-
-// IMAGE PREVIEW LINKS
-document.querySelectorAll(".hover-link").forEach((link) => {
-  const imgId = link.dataset.image;
-  const img = document.getElementById(imgId);
-  if (!img) return;
-
-  if (isTouch) {
-    // Mobile: tap to toggle
-    link.addEventListener("click", (e) => {
-      e.preventDefault();
-
-      const isThisActive = activePreview && activePreview.el === img;
-
-      if (activePreview && !isThisActive) {
-        hidePreview(activePreview.el, activePreview.type);
-        activePreview = null;
-      }
-
-      if (isThisActive) {
-        hidePreview(img, "image");
-        activePreview = null;
-      } else {
-        showPreview(img, "image");
-        activePreview = { el: img, trigger: link, type: "image" };
-      }
-    });
-  } else {
-    // Desktop: hover
-    link.addEventListener("mouseenter", () => {
-      showPreview(img, "image");
-    });
-
-    link.addEventListener("mouseleave", () => {
-      hidePreview(img, "image");
-    });
-  }
-});
-
-// Single global "click outside to close" for touch devices
-if (isTouch) {
-  document.addEventListener("click", (e) => {
-    if (!activePreview) return;
-
-    const { el, trigger, type } = activePreview;
-
-    // If clicking the trigger or the preview itself, ignore
-    if (trigger.contains(e.target) || el.contains(e.target)) {
-      return;
+function show(project) {
+  current = project;
+  for (const button of projects) {
+    const active = button === project;
+    button.setAttribute("aria-pressed", active);
+    const media = document.getElementById(button.dataset.id);
+    media.classList.toggle("visible", active);
+    media.setAttribute("aria-hidden", !active);
+    if (active) {
+      const description = media.alt || media.getAttribute("aria-label");
+      preview.setAttribute("aria-label", (dialog.open ? "Close" : "Enlarge") + " — " + description);
     }
+  }
+  updatePlayback();
+}
 
-    hidePreview(el, type);
-    activePreview = null;
+function step(direction) {
+  const index = (projects.indexOf(current) + direction + projects.length) % projects.length;
+  pinned = projects[index];
+  show(pinned);
+  if (projects.includes(document.activeElement)) pinned.focus();
+}
+
+for (const project of projects) {
+  project.addEventListener("pointerenter", event => {
+    if (!pinned && event.pointerType === "mouse") show(project);
+  });
+  project.addEventListener("focus", () => {
+    if (project.matches(":focus-visible")) show(project);
+  });
+  project.addEventListener("click", () => {
+    pinned = pinned === project ? null : project;
+    show(pinned || initial);
   });
 }
 
-// Add landscape class to landscape images automatically
-document.querySelectorAll(".preview-image").forEach((img) => {
-  if (img.naturalWidth > img.naturalHeight) {
-    img.classList.add("landscape");
+document.querySelector("ol").addEventListener("pointerleave", () => {
+  if (!pinned && !document.querySelector("ol :focus-visible")) show(initial);
+});
+
+preview.addEventListener("click", () => {
+  if (dialog.open) return dialog.close();
+  dialog.append(preview);
+  dialog.showModal();
+  show(current);
+});
+
+document.querySelector("#close").addEventListener("click", () => dialog.close());
+dialog.addEventListener("close", () => {
+  stage.append(preview);
+  show(current);
+  preview.focus({ preventScroll: true });
+});
+
+document.addEventListener("keydown", event => {
+  if (event.altKey || event.metaKey || event.ctrlKey) return;
+  if (event.key === "Escape" && !dialog.open) {
+    pinned = null;
+    show(initial);
+  }
+  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+    event.preventDefault();
+    step(event.key === "ArrowRight" ? 1 : -1);
   }
 });
+
+let start;
+preview.addEventListener("touchstart", event => {
+  start = event.touches.length === 1 ? event.touches[0] : null;
+}, { passive: true });
+
+preview.addEventListener("touchend", event => {
+  if (!start) return;
+  const dx = event.changedTouches[0].clientX - start.clientX;
+  const dy = event.changedTouches[0].clientY - start.clientY;
+  if (Math.abs(dx) > Math.max(45, Math.abs(dy))) {
+    if (event.cancelable) event.preventDefault();
+    step(dx < 0 ? 1 : -1);
+  }
+  start = null;
+});
+
+reducedMotion.addEventListener("change", updatePlayback);
+document.addEventListener("visibilitychange", updatePlayback);
+show(initial);

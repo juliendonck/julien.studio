@@ -1,88 +1,68 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <title>julien.studio</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link
-      rel="stylesheet"
-      type="text/css"
-      media="screen"
-      href="css/normalize.css"
-    />
-    <link
-      rel="stylesheet"
-      type="text/css"
-      media="screen"
-      href="css/styles.css"
-    />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>julien.studio — Made-to-measure furniture</title>
+    <meta name="description" content="Explore made-to-measure furniture by julien.studio, from a cherry window bench to oak shelving and a mahogany dresser.">
+    <link rel="canonical" href="https://julien.studio/">
+    <meta property="og:title" content="julien.studio — Made-to-measure furniture">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://julien.studio/">
+    <meta property="og:image" content="https://julien.studio/images/cover.jpg">
+    <meta property="og:image:alt" content="Mahogany drawer with a sculpted metal pull">
+    <link rel="icon" href="favicon.svg">
+    <link rel="stylesheet" href="css/styles.css">
+    <script defer src="js/script.js"></script>
   </head>
-
   <body>
-    <ol>
-      <li>
-        <a href="#" class="video" data-preview="bench-video">
-          001 Window Bench – American Cherry (10.2024)
-        </a>
-      </li>
-      <li>002 Entryway Wardrobe & Bench – European Oak (12.2024)</li>
-      <li>
-        <a href="#" class="hover-link" data-image="library">
-          003 Library – European Oak (04.2025)
-        </a>
-      </li>
-      <li>
-        <a href="#" class="hover-link" data-image="desk">
-          004 Office Desk – European Oak (04.2025)
-        </a>
-      </li>
-      <li>
-        <a href="#" class="hover-link" data-image="dresser">
-          005 Bedroom Clothing Rail & Dresser – Sanded steel, Mahogany & Granite
-          (11.2025)
-        </a>
-      </li>
-    </ol>
+    <main>
+      <ol aria-label="Furniture projects">
+        <li>
+          <button data-id="bench" aria-pressed="false">
+            <span>001</span><span>Window Bench</span>
+            <span>American cherry</span><time datetime="2024-10">10.2024</time>
+          </button>
+        </li>
+        <li class="unavailable">
+          <span>002</span><span>Entryway Wardrobe &amp; Bench</span>
+          <span>European oak</span><time datetime="2024-12">12.2024</time>
+        </li>
+        <li>
+          <button data-id="library" aria-pressed="false">
+            <span>003</span><span>Library</span>
+            <span>European oak</span><time datetime="2025-04">04.2025</time>
+          </button>
+        </li>
+        <li>
+          <button data-id="desk" aria-pressed="false">
+            <span>004</span><span>Office Desk</span>
+            <span>European oak</span><time datetime="2025-04">04.2025</time>
+          </button>
+        </li>
+        <li>
+          <button data-id="dresser" aria-pressed="true">
+            <span>005</span><span>Bedroom Clothing Rail &amp; Dresser</span>
+            <span>Sanded steel, mahogany &amp; granite</span><time datetime="2025-11">11.2025</time>
+          </button>
+        </li>
+      </ol>
+      <div class="stage">
+        <button id="preview" aria-label="Enlarge dresser detail" aria-haspopup="dialog">
+          <img id="dresser" class="visible" src="images/dresser.webp" alt="Sculpted metal pull on a mahogany drawer beneath a granite top">
+          <img id="library" src="images/library.webp" alt="Built-in oak shelves wrapping around a corner above a desk">
+          <img id="desk" src="images/desk.webp" alt="Angled oak desktop with cable openings on a workshop bench">
+          <video id="bench" muted loop playsinline preload="none" poster="images/bench.webp" src="images/bench.mp4" aria-label="Cutting a cherry board for the window bench"></video>
+        </button>
+      </div>
+    </main>
     <footer>
-      <p>julien.studio</p>
-      <p>Made to measure furniture</p>
+      <h1>julien.studio</h1>
+      <p>Made-to-measure furniture</p>
       <a href="mailto:inquire@julien.studio">inquire@julien.studio</a>
     </footer>
-    <video
-      id="bench-video"
-      muted
-      autoplay
-      loop
-      preload="metadata"
-      playsinline
-      webkit-playsinline
-      class="bench-video"
-    >
-      <source src="./images/bench.webm" type="video/webm" />
-      <source src="./images/bench.mp4" type="video/mp4" />
-    </video>
-    <img
-      id="library"
-      class="preview-image"
-      src="images/library.jpg"
-      loading="lazy"
-      alt=""
-    />
-    <img
-      id="desk"
-      class="preview-image"
-      src="images/desk.jpg"
-      loading="lazy"
-      alt=""
-    />
-    <img
-      id="dresser"
-      class="preview-image"
-      src="images/dresser.jpg"
-      loading="lazy"
-      alt=""
-    />
-    <script src="./js/script.js"></script>
+    <dialog aria-label="Enlarged project preview">
+      <button id="close" autofocus>Close</button>
+    </dialog>
   </body>
 </html>
