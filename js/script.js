@@ -4,7 +4,8 @@ const preview = document.querySelector("#preview");
 const dialog = document.querySelector("dialog");
 const bench = document.querySelector("#bench");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const initial = projects.find(button => button.getAttribute("aria-pressed") === "true");
+const controls = document.querySelector("#controls");
+const pause = document.querySelector("#pause");
 const counter = document.querySelector("#counter");
 const slides = projects.flatMap(project => {
   const ids = [project.dataset.id, ...(project.dataset.extra?.split(" ") || [])];
@@ -15,16 +16,45 @@ const slides = projects.flatMap(project => {
 let current;
 let pinned = null;
 
+let timer;
+let paused = reducedMotion.matches;
+
+function advance() {
+  if (!current) return;
+  const offset = current.index + 1 === current.count ? -current.index : 1;
+  show(current.project, slides[slides.indexOf(current) + offset]);
+}
+
 function updatePlayback() {
-  if (current.media.id === "bench" && !reducedMotion.matches && !document.hidden) {
-    bench.play().catch(() => {}); // Keep the poster if playback is blocked.
-  } else {
-    bench.pause();
+  clearTimeout(timer);
+  bench.pause();
+  pause.textContent = paused ? "Play" : "Pause";
+  if (!current || paused || document.hidden) return;
+  if (current.media === bench) {
+    // Advance even if the video cannot load or playback is blocked.
+    timer = setTimeout(advance, 7000);
+    bench.play().catch(() => {});
+  } else if (current.count > 1) {
+    timer = setTimeout(advance, 4000);
   }
 }
 
+bench.addEventListener("ended", () => {
+  if (current?.media === bench && !paused) advance();
+});
+pause.addEventListener("click", () => {
+  paused = !paused;
+  updatePlayback();
+});
+counter.addEventListener("click", advance);
+
 function show(project, slide = slides.find(item => item.project === project)) {
+  if (slide?.media === bench && current?.media !== bench && bench.readyState) {
+    bench.currentTime = 0;
+  }
   current = slide;
+  preview.hidden = !slide;
+  controls.hidden = !slide || slide.count < 2 || !pinned;
   for (const button of projects) {
     button.setAttribute("aria-pressed", button === project);
   }
@@ -32,12 +62,12 @@ function show(project, slide = slides.find(item => item.project === project)) {
     item.media.classList.toggle("visible", item === slide);
     item.media.setAttribute("aria-hidden", item !== slide);
   }
+  if (!slide) return updatePlayback();
   const { media, index, count } = slide;
   const description = media.alt || media.getAttribute("aria-label");
   preview.setAttribute("aria-label", (dialog.open ? "Close" : "Enlarge") + " — " + description);
-  counter.hidden = count === 1;
   counter.textContent = (index + 1) + " / " + count;
-  counter.setAttribute("aria-label", "Photo " + (index + 1) + " of " + count + ". Show next photo");
+  counter.setAttribute("aria-label", "View " + (index + 1) + " of " + count + ". Show next view");
   updatePlayback();
 }
 
@@ -48,37 +78,42 @@ function step(direction) {
   show(pinned, next);
 }
 
-counter.addEventListener("click", () => {
-  step(current.index + 1 === current.count ? -current.index : 1);
-});
-
 for (const project of projects) {
   project.addEventListener("pointerenter", event => {
     if (!pinned && event.pointerType === "mouse") show(project);
   });
+  project.addEventListener("pointerleave", event => {
+    if (!pinned && event.pointerType === "mouse" && !project.matches(":focus-visible")) show(null);
+  });
   project.addEventListener("focus", () => {
-    if (project.matches(":focus-visible")) show(project);
+    if (!pinned && project.matches(":focus-visible")) show(project);
+  });
+  project.addEventListener("blur", () => {
+    if (!pinned && current?.project === project) show(null);
   });
   project.addEventListener("click", () => {
     pinned = pinned === project ? null : project;
-    show(pinned || initial);
+    show(pinned, pinned === current?.project ? current : undefined);
   });
 }
 
-document.querySelector("ol").addEventListener("pointerleave", () => {
-  if (!pinned && !document.querySelector("ol :focus-visible")) show(initial);
+document.addEventListener("click", event => {
+  if (!dialog.open && !event.target.closest("button")) {
+    pinned = null;
+    show(null);
+  }
 });
 
 preview.addEventListener("click", () => {
   if (dialog.open) return dialog.close();
-  dialog.append(preview, counter);
+  dialog.append(preview, controls);
   dialog.showModal();
   show(current.project, current);
 });
 
 document.querySelector("#close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => {
-  stage.append(preview, counter);
+  stage.append(preview, controls);
   show(current.project, current);
   preview.focus({ preventScroll: true });
 });
@@ -87,9 +122,9 @@ document.addEventListener("keydown", event => {
   if (event.altKey || event.metaKey || event.ctrlKey) return;
   if (event.key === "Escape" && !dialog.open) {
     pinned = null;
-    show(initial);
+    show(null);
   }
-  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+  if (current && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
     event.preventDefault();
     step(event.key === "ArrowRight" ? 1 : -1);
   }
@@ -111,6 +146,9 @@ preview.addEventListener("touchend", event => {
   start = null;
 });
 
-reducedMotion.addEventListener("change", updatePlayback);
+reducedMotion.addEventListener("change", () => {
+  paused = reducedMotion.matches;
+  updatePlayback();
+});
 document.addEventListener("visibilitychange", updatePlayback);
-show(initial);
+show(null);
