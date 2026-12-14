@@ -12,3 +12,6 @@ To add a project, pair a list button's `data-id` with the matching image
 or video ID in `#preview`. Use a plain list item for projects without media.
 Keep one initial project marked with `aria-pressed="true"` and its media
 marked with `class="visible"`.
+
+For multiple views, list additional media IDs in the button’s `data-extra`
+attribute, separated by spaces. The photo counter cycles within the project.

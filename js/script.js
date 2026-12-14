@@ -5,39 +5,52 @@ const dialog = document.querySelector("dialog");
 const bench = document.querySelector("#bench");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const initial = projects.find(button => button.getAttribute("aria-pressed") === "true");
-let current = initial;
+const counter = document.querySelector("#counter");
+const slides = projects.flatMap(project => {
+  const ids = [project.dataset.id, ...(project.dataset.extra?.split(" ") || [])];
+  return ids.map((id, index) => ({
+    project, media: document.getElementById(id), index, count: ids.length
+  }));
+});
+let current;
 let pinned = null;
 
 function updatePlayback() {
-  if (current.dataset.id === "bench" && !reducedMotion.matches && !document.hidden) {
+  if (current.media.id === "bench" && !reducedMotion.matches && !document.hidden) {
     bench.play().catch(() => {}); // Keep the poster if playback is blocked.
   } else {
     bench.pause();
   }
 }
 
-function show(project) {
-  current = project;
+function show(project, slide = slides.find(item => item.project === project)) {
+  current = slide;
   for (const button of projects) {
-    const active = button === project;
-    button.setAttribute("aria-pressed", active);
-    const media = document.getElementById(button.dataset.id);
-    media.classList.toggle("visible", active);
-    media.setAttribute("aria-hidden", !active);
-    if (active) {
-      const description = media.alt || media.getAttribute("aria-label");
-      preview.setAttribute("aria-label", (dialog.open ? "Close" : "Enlarge") + " — " + description);
-    }
+    button.setAttribute("aria-pressed", button === project);
   }
+  for (const item of slides) {
+    item.media.classList.toggle("visible", item === slide);
+    item.media.setAttribute("aria-hidden", item !== slide);
+  }
+  const { media, index, count } = slide;
+  const description = media.alt || media.getAttribute("aria-label");
+  preview.setAttribute("aria-label", (dialog.open ? "Close" : "Enlarge") + " — " + description);
+  counter.hidden = count === 1;
+  counter.textContent = (index + 1) + " / " + count;
+  counter.setAttribute("aria-label", "Photo " + (index + 1) + " of " + count + ". Show next photo");
   updatePlayback();
 }
 
 function step(direction) {
-  const index = (projects.indexOf(current) + direction + projects.length) % projects.length;
-  pinned = projects[index];
-  show(pinned);
+  const next = slides[(slides.indexOf(current) + direction + slides.length) % slides.length];
+  pinned = next.project;
   if (projects.includes(document.activeElement)) pinned.focus();
+  show(pinned, next);
 }
+
+counter.addEventListener("click", () => {
+  step(current.index + 1 === current.count ? -current.index : 1);
+});
 
 for (const project of projects) {
   project.addEventListener("pointerenter", event => {
@@ -58,15 +71,15 @@ document.querySelector("ol").addEventListener("pointerleave", () => {
 
 preview.addEventListener("click", () => {
   if (dialog.open) return dialog.close();
-  dialog.append(preview);
+  dialog.append(preview, counter);
   dialog.showModal();
-  show(current);
+  show(current.project, current);
 });
 
 document.querySelector("#close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => {
-  stage.append(preview);
-  show(current);
+  stage.append(preview, counter);
+  show(current.project, current);
   preview.focus({ preventScroll: true });
 });
 

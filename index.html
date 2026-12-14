@@ -41,7 +41,7 @@
           </button>
         </li>
         <li>
-          <button data-id="dresser" aria-pressed="true">
+          <button data-id="dresser" data-extra="dresser-corner" aria-pressed="true">
             <span>005</span><span>Bedroom Clothing Rail &amp; Dresser</span>
             <span>Sanded steel, mahogany &amp; granite</span><time datetime="2025-11">11.2025</time>
           </button>
@@ -50,10 +50,12 @@
       <div class="stage">
         <button id="preview" aria-label="Enlarge dresser detail" aria-haspopup="dialog">
           <img id="dresser" class="visible" src="images/dresser.webp" alt="Sculpted metal pull on a mahogany drawer beneath a granite top">
+          <img id="dresser-corner" src="images/dresser-corner.webp" alt="Corner of the mahogany dresser showing the thin top and three drawers with metal pulls">
           <img id="library" src="images/library.webp" alt="Built-in oak shelves wrapping around a corner above a desk">
           <img id="desk" src="images/desk.webp" alt="Angled oak desktop with cable openings on a workshop bench">
           <video id="bench" muted loop playsinline preload="none" poster="images/bench.webp" src="images/bench.mp4" aria-label="Cutting a cherry board for the window bench"></video>
         </button>
+        <button id="counter" hidden></button>
       </div>
     </main>
     <footer>
