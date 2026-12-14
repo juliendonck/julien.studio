@@ -7,6 +7,7 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const controls = document.querySelector("#controls");
 const pause = document.querySelector("#pause");
 const counter = document.querySelector("#counter");
+const progress = document.querySelector("#progress");
 const slides = projects.flatMap(project => {
   const ids = [project.dataset.id, ...(project.dataset.extra?.split(" ") || [])];
   return ids.map((id, index) => ({
@@ -17,7 +18,46 @@ let current;
 let pinned = null;
 
 let timer;
+let progressFrame;
 let paused = reducedMotion.matches;
+
+function positionProgress() {
+  if (progress.hidden || !current) return;
+  const { media } = current;
+  // The enlarged view uses object-fit: contain. Exclude its letterboxing.
+  const ratio = media.naturalWidth / media.naturalHeight || media.videoWidth / media.videoHeight;
+  const height = ratio ? Math.min(media.clientHeight, media.clientWidth / ratio) : media.clientHeight;
+  let bottom = (preview.clientHeight - height) / 2 + 14;
+  if (!controls.hidden && controls.offsetLeft < (preview.clientWidth + progress.offsetWidth) / 2) {
+    bottom = Math.max(bottom, preview.clientHeight - controls.offsetTop + 10);
+  }
+  progress.style.bottom = bottom + "px";
+}
+
+const sizes = new ResizeObserver(positionProgress);
+sizes.observe(preview);
+sizes.observe(controls);
+preview.addEventListener("load", positionProgress, true);
+bench.addEventListener("loadedmetadata", positionProgress);
+
+function showProgress(duration) {
+  progress.hidden = false;
+  positionProgress();
+  const start = performance.now();
+  function draw(now) {
+    const elapsed = Math.max(0, now - start);
+    let remaining = duration - elapsed;
+    let fraction = elapsed / duration;
+    if (current.media === bench && Number.isFinite(bench.duration) && bench.duration > 0) {
+      remaining = Math.min(remaining, (bench.duration - bench.currentTime) * 1000);
+      fraction = Math.max(fraction, bench.currentTime / bench.duration);
+    }
+    progress.style.setProperty("--fill", Math.min(1, fraction));
+    progress.style.opacity = Math.min(1, elapsed / 220, Math.max(0, remaining) / 220);
+    progressFrame = requestAnimationFrame(draw);
+  }
+  draw(start);
+}
 
 function advance() {
   if (!current) return;
@@ -27,15 +67,19 @@ function advance() {
 
 function updatePlayback() {
   clearTimeout(timer);
+  cancelAnimationFrame(progressFrame);
+  progress.hidden = true;
   bench.pause();
   pause.textContent = paused ? "Play" : "Pause";
   if (!current || paused || document.hidden) return;
+  const duration = current.media === bench ? 7000 : 4000;
   if (current.media === bench) {
     // Advance even if the video cannot load or playback is blocked.
-    timer = setTimeout(advance, 7000);
     bench.play().catch(() => {});
-  } else if (current.count > 1) {
-    timer = setTimeout(advance, 4000);
+  }
+  if (current.count > 1) {
+    timer = setTimeout(advance, duration);
+    if (!reducedMotion.matches) showProgress(duration);
   }
 }
 
